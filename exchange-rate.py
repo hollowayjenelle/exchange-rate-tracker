@@ -1,6 +1,4 @@
-import requests
-import os
-import mysql.connector
+import requests, os, mysql.connector, schedule, time
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -44,4 +42,8 @@ def exchange_rate():
     print(mycursor.rowcount, 'was inserted')
 
 
-exchange_rate()
+schedule.every().day.at("03:30").do(exchange_rate)
+
+while True:
+    schedule.run_pending()
+    time.sleep(1)
