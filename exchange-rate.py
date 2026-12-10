@@ -1,16 +1,11 @@
-import requests, os, mysql.connector, schedule, time
+import requests, os, pymongo, schedule, time
 from dotenv import load_dotenv
 
 load_dotenv()
 
-mydb = mysql.connector.connect(
-    host= os.environ.get('DB_HOST'),
-    user= os.environ.get('DB_USER'),
-    password = os.environ.get('DB_PASSWORD'),
-    database = os.environ.get('DB_NAME')
-)
-
-mycursor = mydb.cursor()
+myclient = pymongo.MongoClient(os.environ.get('DB_CONN_URL'))
+mydb = myclient[os.environ.get('MONGO_DB_NAME')]
+mycol = mydb[os.environ.get('MONGO_DB_COLLECTION')]
 
 def exchange_rate():
     token = os.environ.get('API_KEY')
@@ -19,31 +14,22 @@ def exchange_rate():
     daily_conversion_rates = response.json().get('conversion_rates')
     exchange_rate_date = response.json().get('time_last_update_utc')
 
-    sql = "INSERT INTO exchange_rates (currency, rate, fx_date) VALUES (%s, %s, %s)"
-    todays_rates = []
+    date_query = {"fxDate": exchange_rate_date}
 
-    date_query = "SELECT * FROM exchange_rates WHERE fx_date = %s LIMIT 1"
-    mycursor.execute(date_query, (exchange_rate_date,))
-    
-    date_result = mycursor.fetchone()
+    document = mycol.find_one(date_query)
 
-    if date_result is None:
-        for key, value in daily_conversion_rates.items():
-            if key == "USD":
-                continue
-            todays_rates.append((key, value, exchange_rate_date))
+    if document is None:
+        try:
+            new_document = {
+                "fxDate": exchange_rate_date,
+                "rates": daily_conversion_rates
+            }
+            mycol.insert_one(new_document)
+            print("1 document entered successfully")
+        except:
+            print("Something went wrong with the database connection")
     else:
-        print (f'Data exists for {exchange_rate_date} already')
-        return
+        print(f"The exchange rates for {exchange_rate_date} are already recorded")
+
+exchange_rate()
     
-    mycursor.executemany(sql, todays_rates)
-    mydb.commit()
-
-    print(mycursor.rowcount, 'was inserted')
-
-
-schedule.every().day.at("03:30").do(exchange_rate)
-
-while True:
-    schedule.run_pending()
-    time.sleep(1)
