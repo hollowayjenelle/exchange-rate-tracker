@@ -1,4 +1,4 @@
-import requests, os, dbconn, schedule, time
+import requests, os, dbconn
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -27,6 +27,4 @@ def exchange_rate():
             print("Something went wrong with the database connection")
     else:
         print(f"The exchange rates for {exchange_rate_date} are already recorded")
-
-exchange_rate()
     
