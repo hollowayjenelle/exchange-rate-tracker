@@ -1,11 +1,8 @@
-import requests, os, pymongo, schedule, time
+import requests, os, dbconn, schedule, time
 from dotenv import load_dotenv
 
 load_dotenv()
 
-myclient = pymongo.MongoClient(os.environ.get('DB_CONN_URL'))
-mydb = myclient[os.environ.get('MONGO_DB_NAME')]
-mycol = mydb[os.environ.get('MONGO_DB_COLLECTION')]
 
 def exchange_rate():
     token = os.environ.get('API_KEY')
@@ -16,7 +13,7 @@ def exchange_rate():
 
     date_query = {"fxDate": exchange_rate_date}
 
-    document = mycol.find_one(date_query)
+    document = dbconn.mycol.find_one(date_query)
 
     if document is None:
         try:
@@ -24,7 +21,7 @@ def exchange_rate():
                 "fxDate": exchange_rate_date,
                 "rates": daily_conversion_rates
             }
-            mycol.insert_one(new_document)
+            dbconn.mycol.insert_one(new_document)
             print("1 document entered successfully")
         except:
             print("Something went wrong with the database connection")
