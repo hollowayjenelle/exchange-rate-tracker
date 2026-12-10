@@ -1,4 +1,5 @@
-import requests, os, dbconn
+import requests, os
+from .dbconn import mycol
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -13,7 +14,7 @@ def exchange_rate():
 
     date_query = {"fxDate": exchange_rate_date}
 
-    document = dbconn.mycol.find_one(date_query)
+    document = mycol.find_one(date_query)
 
     if document is None:
         try:
@@ -21,7 +22,7 @@ def exchange_rate():
                 "fxDate": exchange_rate_date,
                 "rates": daily_conversion_rates
             }
-            dbconn.mycol.insert_one(new_document)
+            mycol.insert_one(new_document)
             print("1 document entered successfully")
         except:
             print("Something went wrong with the database connection")
