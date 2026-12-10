@@ -1,0 +1,5 @@
+pymongo==4.20.2
+python-dotenv==1.2.4
+requests==2.34.2
+schedule==1.2.2
+tzdata
